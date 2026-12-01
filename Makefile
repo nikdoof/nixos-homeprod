@@ -15,6 +15,7 @@
 #   make svc-01         # deploy a single host
 #   make ns-01          # build ns-01 from svc-02
 #   make all            # deploy all hosts in sequence
+#   make update         # update all flake inputs to their latest versions
 
 BUILD_HOST ?= svc-02.int.doofnet.uk
 FLAKE      ?= github:nikdoof/nixos-homeprod
@@ -28,6 +29,9 @@ LOCAL_SYSTEMS := svc-01 svc-02 hyp-01 gw
 # Hosts that are built on BUILD_HOST and deployed over SSH.
 REMOTE_SYSTEMS := ns-01 ns-03 ns-04
 
+# The AWS nameservers are bootstrapped with the deploy key for root only.
+remote_user = $(if $(filter ns-03 ns-04,$1),root@,)
+
 # Map a remote host to its deploy FQDN.
 fqdn = $(if $(filter ns-01,$1),ns-01.int.doofnet.uk,\
           $(if $(filter ns-03,$1),ns-03.doofnet.uk,\
@@ -35,9 +39,13 @@ fqdn = $(if $(filter ns-01,$1),ns-01.int.doofnet.uk,\
 
 SYSTEMS := $(LOCAL_SYSTEMS) $(REMOTE_SYSTEMS)
 
-.PHONY: all $(SYSTEMS)
+.PHONY: all update $(SYSTEMS)
 
 all: $(SYSTEMS)
+
+# Update the flake lock file to the latest versions of all inputs.
+update:
+	nix flake update
 
 # Local build: SSH to the host and run `nrs` there.
 $(LOCAL_SYSTEMS):
@@ -51,6 +59,6 @@ $(REMOTE_SYSTEMS):
 	ssh -t "$(BUILD_HOST)" \
 		nixos-rebuild switch --refresh \
 		--flake "$(FLAKE)#$@" \
-		--target-host "$(strip $(call fqdn,$@))" \
+		--target-host "$(call remote_user,$@)$(strip $(call fqdn,$@))" \
 		--sudo; \
 	echo "    [ok] $@ done"

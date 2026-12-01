@@ -14,12 +14,12 @@ data "aws_ami" "nixos_eu_west_1" {
 
   filter {
     name   = "name"
-    values = ["nixos/25.11*"]
+    values = ["nixos/26.05*"]
   }
 
   filter {
     name   = "architecture"
-    values = ["x86_64"]
+    values = ["arm64"]
   }
 }
 
@@ -30,12 +30,12 @@ data "aws_ami" "nixos_eu_west_2" {
 
   filter {
     name   = "name"
-    values = ["nixos/25.11*"]
+    values = ["nixos/26.05*"]
   }
 
   filter {
     name   = "architecture"
-    values = ["x86_64"]
+    values = ["arm64"]
   }
 }
 
@@ -158,7 +158,8 @@ resource "aws_instance" "ns_03" {
   tags = merge(local.tags, { Name = "ns-03" })
 
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes        = [ami]
+    create_before_destroy = true
   }
 }
 
@@ -177,7 +178,8 @@ resource "aws_instance" "ns_04" {
   tags = merge(local.tags, { Name = "ns-04" })
 
   lifecycle {
-    ignore_changes = [ami]
+    ignore_changes        = [ami]
+    create_before_destroy = true
   }
 }
 

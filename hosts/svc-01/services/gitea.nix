@@ -27,7 +27,6 @@
       server = {
         HTTP_ADDR = "127.0.0.1";
         HTTP_PORT = 9990;
-        DOMAIN = "git.doofnet.uk";
         ROOT_URL = "https://git.doofnet.uk";
         DISABLE_SSH = true;
       };

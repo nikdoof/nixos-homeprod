@@ -3,6 +3,10 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    # Hermes' custom pnpm derivation is incompatible with the current
+    # fetchPnpmDeps implementation, so keep its package build on this compatible
+    # nixpkgs revision until Hermes fixes the missing pnpm override.
+    hermes-nixpkgs.url = "github:NixOS/nixpkgs/c56a87d8e41ce69bd2af57eb35dcc117a9dfca33";
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
     };
@@ -28,7 +32,7 @@
     };
     hermes-agent = {
       url = "github:NousResearch/hermes-agent/v0.23.4";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.nixpkgs.follows = "hermes-nixpkgs";
     };
   };
 
@@ -113,8 +117,8 @@
         fvtt-01 = mkMicrovm "fvtt-01" { };
 
         # AWS
-        ns-03 = mkSystem "ns-03" { };
-        ns-04 = mkSystem "ns-04" { };
+        ns-03 = mkSystem "ns-03" { system = "aarch64-linux"; };
+        ns-04 = mkSystem "ns-04" { system = "aarch64-linux"; };
 
         # Mini P8 Laptop
         talos = mkSystem "talos" { };
