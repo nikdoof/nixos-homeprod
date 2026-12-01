@@ -31,6 +31,7 @@ REMOTE_SYSTEMS := ns-01 ns-03 ns-04
 
 # The AWS nameservers are bootstrapped with the deploy key for root only.
 remote_user = $(if $(filter ns-03 ns-04,$1),root@,)
+remote_sudo = $(if $(call remote_user,$1),,--sudo)
 
 # Map a remote host to its deploy FQDN.
 fqdn = $(if $(filter ns-01,$1),ns-01.int.doofnet.uk,\
@@ -49,16 +50,17 @@ update:
 
 # Local build: SSH to the host and run `nrs` there.
 $(LOCAL_SYSTEMS):
-	@echo "==> Deploying $@ (local)"; \
+	@set -e; \
+	echo "==> Deploying $@ (local)"; \
 	ssh -t "$@.int.doofnet.uk" $(REMOTE_SHELL) -ic "nrs"; \
 	echo "    [ok] $@ done"
 
 # Remote build: SSH to BUILD_HOST and run nixos-rebuild against the target.
 $(REMOTE_SYSTEMS):
-	@echo "==> Deploying $@ via $(BUILD_HOST)"; \
+	@set -e; \
+	echo "==> Deploying $@ via $(BUILD_HOST)"; \
 	ssh -t "$(BUILD_HOST)" \
 		nixos-rebuild switch --refresh \
 		--flake "$(FLAKE)#$@" \
-		--target-host "$(call remote_user,$@)$(strip $(call fqdn,$@))" \
-		--sudo; \
+		--target-host "$(call remote_user,$@)$(strip $(call fqdn,$@))" $(call remote_sudo,$@); \
 	echo "    [ok] $@ done"
