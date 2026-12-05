@@ -29,10 +29,6 @@ LOCAL_SYSTEMS := svc-01 svc-02 hyp-01 gw
 # Hosts that are built on BUILD_HOST and deployed over SSH.
 REMOTE_SYSTEMS := ns-01 ns-03 ns-04
 
-# The AWS nameservers are bootstrapped with the deploy key for root only.
-remote_user = $(if $(filter ns-03 ns-04,$1),root@,)
-remote_sudo = $(if $(call remote_user,$1),,--sudo)
-
 # Map a remote host to its deploy FQDN.
 fqdn = $(if $(filter ns-01,$1),ns-01.int.doofnet.uk,\
           $(if $(filter ns-03,$1),ns-03.doofnet.uk,\
@@ -62,5 +58,6 @@ $(REMOTE_SYSTEMS):
 	ssh -t "$(BUILD_HOST)" \
 		nixos-rebuild switch --refresh \
 		--flake "$(FLAKE)#$@" \
-		--target-host "$(call remote_user,$@)$(strip $(call fqdn,$@))" $(call remote_sudo,$@); \
+		--target-host "$(strip $(call fqdn,$@))" \
+		--sudo; \
 	echo "    [ok] $@ done"

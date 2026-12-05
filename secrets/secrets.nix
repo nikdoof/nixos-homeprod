@@ -1,6 +1,8 @@
 let
-  nikdoof = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHWO2qwHaPaQs46na4Aa6gMkw5QqRHUMGQphtgAcDJOw";
-  users = [ nikdoof ];
+  nikdoof = "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDQGRnDW4wwcXNH2V4tNZc4x4JR3diJ8I8Ul7NK9f7BP6L462J/aUNYE9WMrWzBWqYMKBg859hpg+mVyLhVuzc0ba1wlsxyb8IghQNvBjZNTmO8q4dnidncXNsHOddF4nzv4gC05s7A70eDRnGrwuJzEJe9sNE1gDzE4IG1YlZ/R7/XosGK6x6HrEkQTkeiN59rZj0bhnduoJ9wPWEk14aRm5ctgaKHWcGTwjKEC0YdBkUvgDBbUMv2JCbuqYV+HY6DH1m1fYHZqCtsXj0Vs7uN3Yi+IUSn1VSCjthne3cqw600kMbwc4LmJSwGYhE1GHURecBkSjvLlXPYf1ij5+D4N6vcKhSNbbwlVjhJaoPmYPDDTFxd5On7JByAE+VQkbBi5SUxIFO2hltHohWivtxdZf2etBKfgeWSn8MId6JAa8ql6RJ8xmRmja9KO+5qisJmvNc3zhxveVlvu2R/TQq5AF8QnsdzgxufWuwPE38aAE0HfWg6TPK37ZGgtEWrolE= NixOS agenix secrets key";
+  users = [
+    nikdoof
+  ];
 
   afp-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDoO2RnmZOgSEIfziRh7FJsJPUZe5dLpFXysea5yvEnB";
   gw = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJve5C+8W/Q21qgECyrqnqEvdgah2t72P5A5sUAD8er6";
