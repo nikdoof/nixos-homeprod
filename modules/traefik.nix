@@ -69,6 +69,7 @@ in
           acme = {
             email = "postmaster@${config.networking.domain}";
             storage = "${config.services.traefik.dataDir}/acme.json";
+            keyType = "EC384";
             dnsChallenge = {
               provider = "digitalocean";
               resolvers = [

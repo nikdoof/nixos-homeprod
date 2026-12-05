@@ -156,6 +156,7 @@ in
   security.acme = {
     acceptTerms = true;
     defaults.email = "certs@doofnet.uk";
+    defaults.keyType = "ec384";
   };
 
   services.fstrim.enable = lib.mkIf isPhysical true;
