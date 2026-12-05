@@ -42,7 +42,7 @@ in
   microvm.vms = {
     afp-01 = {
       flake = inputs.self;
-      restartIfChanged = true;
+      restartIfChanged = false;
     };
     ns-02 = {
       flake = inputs.self;
@@ -50,27 +50,23 @@ in
     };
     hs-01 = {
       flake = inputs.self;
-      restartIfChanged = true;
+      restartIfChanged = false;
     };
     web-01 = {
       flake = inputs.self;
-      restartIfChanged = true;
+      restartIfChanged = false;
     };
     mx-01 = {
       flake = inputs.self;
-      restartIfChanged = true;
+      restartIfChanged = false;
     };
     grf-01 = {
       flake = inputs.self;
-      restartIfChanged = true;
+      restartIfChanged = false;
     };
     fvtt-01 = {
       flake = inputs.self;
-      restartIfChanged = true;
-    };
-    hrm-01 = {
-      flake = inputs.self;
-      restartIfChanged = true;
+      restartIfChanged = false;
     };
   };
 
