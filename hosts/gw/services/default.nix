@@ -13,7 +13,6 @@ _: {
     ./ntp.nix
     ./pppoe.nix
     ./radvd.nix
-    ./suricata.nix
     ./tailscale.nix
     ./upnp.nix
   ];
