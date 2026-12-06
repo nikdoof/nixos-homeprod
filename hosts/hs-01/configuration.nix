@@ -130,7 +130,6 @@ in
         debug = false;
         gorm = {
           parameterized_queries = true;
-          prepare_stmt = true;
           skip_err_record_not_found = true;
           slow_threshold = 1000;
         };
@@ -191,9 +190,7 @@ in
           "doofnet.uk"
         ];
       };
-      ephemeral_node_inactivity_timeout = "30m";
-      grpc_allow_insecure = false;
-      grpc_listen_addr = "127.0.0.1:50443";
+      node.ephemeral.inactivity_timeout = "30m";
       # nginx terminates TLS; headscale listens on localhost only
       listen_addr = "127.0.0.1:8080";
       log = {
@@ -209,7 +206,7 @@ in
       };
       oidc = {
         client_id = "277dba1f-ac73-4aa3-83e8-2d53f9bbe30b";
-        client_secret_path = config.age.secrets.headscaleClientSecret.path;
+        client_secret = "file:${config.age.secrets.headscaleClientSecret.path}";
         issuer = "https://id.doofnet.uk";
         only_start_if_oidc_is_available = true;
         pkce = {
@@ -225,7 +222,6 @@ in
         v4 = "100.64.0.0/10";
         v6 = "fd7a:115c:a1e0::/48";
       };
-      randomize_client_port = false;
       server_url = "https://hs.doofnet.uk:443";
       unix_socket = "/var/run/headscale/headscale.sock";
       unix_socket_permission = "0770";
