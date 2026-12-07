@@ -83,15 +83,6 @@ resource "digitalocean_record" "vtt" {
   ttl    = 43200
 }
 
-# Hermes Agent dashboard
-resource "digitalocean_record" "hermes" {
-  domain = "doofnet.uk"
-  type   = "CNAME"
-  name   = "hermes"
-  value  = "svc-prod-ingress-external.doofnet.uk."
-  ttl    = 300
-}
-
 # BooHooToDo
 resource "digitalocean_record" "todo" {
   domain = "doofnet.uk"

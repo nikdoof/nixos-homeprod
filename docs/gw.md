@@ -50,9 +50,10 @@ so the trunk VLAN is preferred under normal operation.
 The WAN connection is PPPoE over CityFibre fibre. `enp3s0f1` carries a single VLAN 911
 (`vlan-wan`), and `pppd` runs the `aaisp` peer on top of it, producing a `ppp0` interface.
 
-IPv6 on WAN is obtained via DHCPv6 prefix delegation and RA from the ISP; the router accepts
-the delegated prefix and distributes /64s to internal VLANs via Kea DHCPv6. DNS from the ISP
-is not used (`UseDNS = no`).
+The `ppp0` interface runs a DHCPv6 client and accepts Router Advertisements from the ISP. DNS
+from the ISP is not used (`UseDNS = no`). Internal VLAN prefixes are explicitly configured;
+Kea DHCPv6 assigns addresses from the per-VLAN pools listed below. This configuration does not
+declare DHCPv6 prefix-delegation pools.
 
 PPPoE credentials are stored in an age-encrypted secret deployed to `/etc/ppp/pap-secrets`.
 
@@ -60,15 +61,14 @@ PPPoE credentials are stored in an age-encrypted secret deployed to `/etc/ppp/pa
 
 ### DHCP — Kea DHCPv4 (`services/dhcp4.nix`)
 
-Kea serves DHCPv4 on VLANs 101, 102, 104, and 105. Lease lifetime is 24 hours. All subnets
-send DNS update requests to the local `kea-dhcp-ddns` server (port 53001).
+Kea serves DHCPv4 on VLANs 101, 102, and 104. VLAN 105 is IPv6-only. Lease lifetime is 24
+hours; DHCP lease changes are sent to the local `kea-dhcp-ddns` server (port 53001).
 
 | VLAN | Pool                      | Router     | DNS servers            | DNS suffix     |
 | ---- | ------------------------- | ---------- | ---------------------- | -------------- |
 | 101  | 10.101.2.1 – 10.101.2.254 | 10.101.1.1 | 10.101.1.2, 10.101.1.3 | int.doofnet.uk |
 | 102  | 10.102.2.1 – 10.102.2.254 | 10.102.1.1 | 10.101.1.2, 10.101.1.3 | pub.doofnet.uk |
 | 104  | 10.104.2.1 – 10.104.2.254 | 10.104.1.1 | 10.101.1.2, 10.101.1.3 | lab.doofnet.uk |
-| 105  | 10.105.2.1 – 10.105.2.254 | 10.105.1.1 | 10.101.1.2, 10.101.1.3 | ha.doofnet.uk  |
 
 Static reservations on VLAN 101:
 
@@ -99,8 +99,7 @@ coordinated with DDNS.
 | 104  | 2001:8b0:bd9:104::2000 – ::2fff | 2001:8b0:bd9:101::2 / ::3 |
 | 105  | 2001:8b0:bd9:105::2000 – ::2fff | 2001:8b0:bd9:101::2 / ::3 |
 
-VLAN 101 also offers **prefix delegation** from `2001:8b0:bd9:200::/56`, handing out /64s
-for clients that need their own subnet.
+These are address-assignment pools; no DHCPv6 prefix-delegation pool is configured.
 
 ### Dynamic DNS — Kea DHCP-DDNS (`services/ddns.nix`)
 
@@ -131,8 +130,9 @@ this Unbound instance.
 ### IPv6 Router Advertisements — radvd (`services/radvd.nix`)
 
 `radvd` sends Router Advertisements on VLANs 101, 102, 104, 105, and 106. `AdvManagedFlag on`
-directs clients to use DHCPv6 (stateful) on VLANs 101, 102, and 104. VLANs 105 and 106 use
-SLAAC only (`AdvManagedFlag off`, `AdvAutonomous on`).
+signals DHCPv6 address assignment on VLANs 101, 102, and 104. VLANs 105 and 106 advertise
+autonomous prefixes with the managed and other-configuration flags off. VLAN 105 also has a
+Kea DHCPv6 pool configured, but its Router Advertisements do not signal clients to use it.
 
 The ULA prefixes for VLANs 101 and 104 are advertised with `AdvAutonomous on` so clients
 self-configure stable ULA addresses without needing DHCPv6 for them.
@@ -212,7 +212,8 @@ lives in a single `table inet filter` plus a `table ip nat`.
 - Established/related accepted; invalid dropped
 - TCP flag validation (drops malformed/scan packets)
 - ICMPv4: echo-request, unreachable, time-exceeded at 10/s
-- ICMPv6: NDP, MLD, transit types at 10/s
+- ICMPv6 errors accepted for diagnostics and PMTUD; NDP/MLD accepted on internal VLANs;
+  echo requests/replies rate-limited to 10/s
 - DHCPv4 (port 67) from all internal VLANs
 - DHCPv6 (port 547) from private, public, lab, hosted VLANs
 - DHCPv6 client replies from ISP on ppp0 (link-local source, port 547→546)
@@ -228,9 +229,11 @@ lives in a single `table inet filter` plus a `table ip nat`.
 
 - Established/related accepted; invalid dropped
 - TCP flag validation
-- ICMPv6 transit types forwarded at 10/s (NDP and MLD are link-local and not forwarded)
+- ICMPv6 packet-too-big and parameter-problem forwarded without rate limiting; destination-
+  unreachable, time-exceeded, and echo traffic limited to 100/s (NDP and MLD are link-local)
 - DNATed connections accepted (`ct status dnat accept`)
-- DNS forwarded from public, hosted, HA VLANs to internal resolvers
+- DNS forwarded from public, hosted, HA, and Lab VLANs to internal resolvers (Lab DNS is the
+  only exception to the Lab-to-private isolation rule)
 - mDNS forwarded between private, lab, HA VLANs
 - **Private VLAN**: unrestricted outbound (full access including to hosted)
 - **Lab VLAN**: blocked from reaching private and HA VLANs; otherwise unrestricted
@@ -238,7 +241,7 @@ lives in a single `table inet filter` plus a `table ip nat`.
 - **Public VLAN**: outbound to WAN; HTTP/HTTPS to hosted; specific access to `10.101.3.20:443`
 - **Hosted VLAN**: restricted outbound to WAN (only `hosted_out_tcp/udp`); access to svc-01 (`10.101.3.20:443`) and svc-02 (`10.101.3.21:443,9090`); Tailscale port 41641
 - **WAN → hosted**: accepted to `217.169.25.8/29` and `2001:8b0:bd9:106::/64` (publicly routed, no NAT)
-- **WAN → private**: QBittorrent (TCP/UDP 51413) inbound for IPv6
+- **WAN → private**: QBittorrent (TCP/UDP 51413) inbound over IPv4 only
 - WAN inbound drops counted silently; all other drops logged with `nft-forward-drop:` prefix
 
 ### Named counters (exported to Prometheus)

@@ -99,15 +99,26 @@ _: {
         ip protocol icmp icmp type { echo-request, destination-unreachable, time-exceeded } \
           limit rate 10/second accept
 
-        # ICMPv6 — restricted to required types only
-        ip6 nexthdr icmpv6 icmpv6 type {
+        # ICMPv6 errors are required for diagnostics and Path MTU Discovery.
+        # Keep them unthrottled so bursts cannot black-hole IPv6 traffic.
+        meta l4proto ipv6-icmp icmpv6 type {
           destination-unreachable, packet-too-big,
-          time-exceeded, parameter-problem,
-          nd-router-solicit, nd-router-advert,
-          nd-neighbor-solicit, nd-neighbor-advert,
-          echo-request, echo-reply,
-          mld-listener-query, mld-listener-report
-        } limit rate 10/second accept
+          time-exceeded, parameter-problem
+        } accept
+
+        # Neighbor Discovery and MLD are essential on internal links. Keep
+        # them off the WAN and out of the echo-request rate-limit bucket.
+        iifname { "vlan-private", "vlan-public", "vlan-lab", "vlan-ha", "vlan-hosted" } \
+          meta l4proto ipv6-icmp icmpv6 type {
+            nd-router-solicit, nd-router-advert,
+            nd-neighbor-solicit, nd-neighbor-advert,
+            mld-listener-query, mld-listener-report, mld-listener-done,
+            mld2-listener-report
+          } accept
+
+        # Rate-limit only diagnostic echo traffic, not IPv6 control traffic.
+        meta l4proto ipv6-icmp icmpv6 type { echo-request, echo-reply } \
+          limit rate 10/second accept
 
         # DHCPv4 server
         iifname { "vlan-private", "vlan-public", "vlan-lab", "vlan-hosted" } \
@@ -179,8 +190,8 @@ _: {
         # ICMPv6 — transit types only; NDP and MLD are link-local and must not be forwarded.
         # PMTUD-critical types (packet-too-big, parameter-problem) are not rate limited
         # because dropping them silently breaks IPv6 connectivity for many hosts at once.
-        ip6 nexthdr icmpv6 icmpv6 type { packet-too-big, parameter-problem } accept
-        ip6 nexthdr icmpv6 icmpv6 type {
+        meta l4proto ipv6-icmp icmpv6 type { packet-too-big, parameter-problem } accept
+        meta l4proto ipv6-icmp icmpv6 type {
           destination-unreachable, time-exceeded,
           echo-request, echo-reply
         } limit rate 100/second accept
@@ -193,6 +204,11 @@ _: {
         iifname { "vlan-public", "vlan-hosted", "vlan-ha" } ip  daddr @ns4 tcp dport 53 accept
         iifname { "vlan-public", "vlan-hosted", "vlan-ha" } ip6 daddr @ns6 udp dport 53 accept
         iifname { "vlan-public", "vlan-hosted", "vlan-ha" } ip6 daddr @ns6 tcp dport 53 accept
+        # Lab DNS is the sole exception to the Lab -> private isolation below.
+        iifname "vlan-lab" ip  daddr @ns4 udp dport 53 accept
+        iifname "vlan-lab" ip  daddr @ns4 tcp dport 53 accept
+        iifname "vlan-lab" ip6 daddr @ns6 udp dport 53 accept
+        iifname "vlan-lab" ip6 daddr @ns6 tcp dport 53 accept
 
         # HA/IoT VLAN (IPv6 only) — sub-chain drops internet-bound traffic, returns otherwise
         # so the mDNS rule below still applies.
