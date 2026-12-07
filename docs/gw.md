@@ -163,13 +163,6 @@ Port ranges are restricted: only ports 1024–65535 may be mapped, and only for 
 miniupnpd manages its own `miniupnpd` nftables table at runtime and does not modify the
 main `inet filter` or `ip nat` tables.
 
-### Suricata IDS (`services/suricata.nix`)
-
-Suricata runs as a passive IDS monitoring `vlan-hosted` via `af-packet` mode. ET Open
-rules are fetched daily via `suricata-update` and live-reloaded with `SIGUSR2`. Alerts
-from `eve.json` are shipped to Loki via Alloy, filtered to only alert-level events with
-extracted `signature_severity` labels.
-
 ### Kernel auditing (`services/auditd.nix`)
 
 `auditd` is enabled with CIS-inspired rules covering time changes, identity changes,
@@ -213,7 +206,8 @@ lives in a single `table inet filter` plus a `table ip nat`.
 - TCP flag validation (drops malformed/scan packets)
 - ICMPv4: echo-request, unreachable, time-exceeded at 10/s
 - ICMPv6 errors accepted for diagnostics and PMTUD; NDP/MLD accepted on internal VLANs;
-  echo requests/replies rate-limited to 10/s
+  link-local Router Advertisements accepted from the ISP on `ppp0`; echo requests/replies
+  rate-limited to 10/s
 - DHCPv4 (port 67) from all internal VLANs
 - DHCPv6 (port 547) from private, public, lab, hosted VLANs
 - DHCPv6 client replies from ISP on ppp0 (link-local source, port 547→546)
@@ -300,7 +294,6 @@ Loki. Additional exporters configured in `services/alloy.nix`:
 
 - **kea-exporter** (port 9547) — Kea DHCP lease and server statistics
 - **chrony-exporter** (port 9123) — NTP sync status and offset
-- **suricata** (via `eve.json` → Loki) — IDS alerts with severity labels
 
 Firewall counters (`fw_wan_input_drop`, etc.) are collected via the nftables textfile
 collector and exposed through the node exporter.
@@ -319,7 +312,6 @@ collector and exposed through the node exporter.
 | avahi         | avahi         | mDNS reflection across private/lab/HA |
 | miniupnpd     | miniupnpd     | UPnP / NAT-PMP port mapping           |
 | tailscale     | tailscale     | Mesh VPN via self-hosted Headscale    |
-| suricata      | suricata      | NIDS monitoring of hosted VLAN        |
 | auditd        | auditd        | Kernel audit logging (CIS-inspired)   |
 | lldpd         | lldpd         | LLDP (trunk interface only)           |
 | alloy         | grafana-alloy | Metrics and log shipping              |

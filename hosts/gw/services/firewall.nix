@@ -108,6 +108,9 @@ _: {
 
         # Neighbor Discovery and MLD are essential on internal links. Keep
         # them off the WAN and out of the echo-request rate-limit bucket.
+        # The ISP RA is the exception: ppp0's networkd client needs it for IPv6.
+        iifname "ppp0" ip6 saddr fe80::/10 ip6 hoplimit 255 \
+          meta l4proto ipv6-icmp icmpv6 type nd-router-advert accept
         iifname { "vlan-private", "vlan-public", "vlan-lab", "vlan-ha", "vlan-hosted" } \
           meta l4proto ipv6-icmp icmpv6 type {
             nd-router-solicit, nd-router-advert,

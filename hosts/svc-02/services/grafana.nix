@@ -100,8 +100,8 @@ in
         ];
 
         # Remove the retired Suricata alert rules from Grafana so provisioning
-        # doesn't leave orphaned groups behind after the imports above were
-        # commented out. Safe to drop once the rules are confirmed gone.
+        # doesn't leave orphaned groups behind after their imports were
+        # removed. Safe to drop once the rules are confirmed gone.
         deleteRules = [
           {
             orgId = 1;
