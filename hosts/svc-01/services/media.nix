@@ -18,7 +18,7 @@ _: {
         "traefik.http.services.prowlarr.loadbalancer.server.port" = "9696";
         "traefik.http.routers.prowlarr.middlewares" = "oauth-auth-redirect@file";
       };
-      image = "ghcr.io/home-operations/prowlarr:3.1.0.5799";
+      image = "ghcr.io/home-operations/prowlarr:3.2.0.5840";
       volumes = [ "/srv/data/prowlarr/config:/config:U" ];
     };
 
