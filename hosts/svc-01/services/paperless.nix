@@ -75,7 +75,7 @@
     };
 
     valkey = {
-      image = "valkey/valkey:9.2.1";
+      image = "valkey/valkey:9.2.2";
       ports = [ "6379:6379" ];
     };
   };
