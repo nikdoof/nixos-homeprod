@@ -3,11 +3,11 @@
   age.secrets = {
     pocketIdEncryptionKey = {
       file = ../../../secrets/pocketIdEncryptionKey.age;
-      owner = "1000";
+      owner = "65532";
     };
     maxmindLicenseKey = {
       file = ../../../secrets/maxmindLicenseKey.age;
-      owner = "1000";
+      owner = "65532";
     };
   };
 
