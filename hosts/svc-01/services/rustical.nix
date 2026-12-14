@@ -35,7 +35,7 @@ in
       "traefik.http.services.rustical.loadbalancer.server.port" = "4000";
       "traefik.http.routers.rustical.entrypoints" = "websecure,extwebsecure";
     };
-    image = "ghcr.io/lennart-k/rustical:0.20.1";
+    image = "ghcr.io/lennart-k/rustical:0.20.2";
     environmentFiles = [ config.age.secrets.rusticalClientSecret.path ];
     volumes = [
       "${rusticalConfig}:/etc/rustical/config.toml:ro"
