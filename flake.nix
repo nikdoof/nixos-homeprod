@@ -3,6 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs2611.url = "github:NixOS/nixpkgs/nixos-26.11";
     # Hermes' custom pnpm derivation is incompatible with the current
     # fetchPnpmDeps implementation, so keep its package build on this compatible
     # nixpkgs revision until Hermes fixes the missing pnpm override.
@@ -52,6 +53,11 @@
           nixpkgs
           inputs
           ;
+      };
+
+      mkSystem2611 = import ./lib/mksystem.nix {
+        inherit self inputs;
+        nixpkgs = inputs.nixpkgs2611;
       };
 
       mkMicrovm =
@@ -105,6 +111,7 @@
         ns-01 = mkSystem "ns-01" { system = "aarch64-linux"; };
         svc-01 = mkSystem "svc-01" { };
         svc-02 = mkSystem "svc-02" { extraModules = [ inputs.aaisp-chaos.nixosModules.default ]; };
+        ai-01 = mkSystem2611 "ai-01" { };
 
         # VMs
         afp-01 = mkMicrovm "afp-01" { extraModules = [ inputs.globaltalk.nixosModules.default ]; };

@@ -24,7 +24,7 @@ FLAKE      ?= github:nikdoof/nixos-homeprod
 REMOTE_SHELL ?= zsh
 
 # Hosts that build locally on themselves.
-LOCAL_SYSTEMS := svc-01 svc-02 hyp-01 gw
+LOCAL_SYSTEMS := svc-01 svc-02 hyp-01 gw ai-01
 
 # Hosts that are built on BUILD_HOST and deployed over SSH.
 REMOTE_SYSTEMS := ns-01 ns-03 ns-04

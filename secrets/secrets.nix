@@ -17,6 +17,7 @@ let
   svc-02 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMTivx90hHNKsMEV1mF/A7XUfkCVxKORubeK4N+uMVk0";
   web-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILBF2Kjr3uDks2Ga1Cm9ItmBuvYthNW0muBccotcIhmZ";
   hrm-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIO5HAsjzk/Z2OF0Czs+rUT1KYyI6FsON1kIOwop+eJJ8";
+  ai-01 = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMe4OWz1fH3m0HQIcIjvJra1iNyo323Yw2XrT73+U2Kb";
   systems = [
     afp-01
     gw
@@ -31,6 +32,7 @@ let
     svc-02
     web-01
     hrm-01
+    ai-01
   ];
 in
 {
