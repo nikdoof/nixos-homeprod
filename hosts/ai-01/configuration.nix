@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
   imports = [ ./hardware-configuration.nix ];
 
@@ -8,16 +8,43 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
+  virtualisation.docker.enable = true;
+  # T3's user-installed Linux binary is dynamically linked for generic distros.
+  programs.nix-ld.enable = true;
+
+  users.users.t3 = {
+    isNormalUser = true;
+    description = "T3 Code user";
+    extraGroups = [ "docker" ];
+    linger = true;
+    shell = pkgs.zsh;
+    openssh.authorizedKeys.keys = config.users.users.nikdoof.openssh.authorizedKeys.keys;
+  };
+
+  networking.firewall.allowedTCPPorts = [ 3773 ];
+
+  # T3 Code's installer places its user-managed CLI in ~/.local/bin.
+  environment.localBinInPath = true;
+
   environment.systemPackages = with pkgs; [
     cmake
     curl
+    direnv
+    docker-compose
+    fd
     gcc
+    gh
     git
     gnumake
+    jq
+    nodejs
     python3
     ripgrep
     tmux
+    unzip
     uv
+    wget
+    zip
   ];
 
   system.stateVersion = "26.11";
