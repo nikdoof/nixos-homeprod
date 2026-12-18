@@ -36,6 +36,11 @@ let
     cmd: action: port: comment: subnet:
     "${cmd} ${action} nixos-fw -p tcp -m tcp --dport ${toString port} -s ${subnet} -j nixos-fw-accept -m comment --comment \"${comment}\"";
 
+  # Build a single IPv4 TCP port-range rule.
+  mkRangeRule =
+    action: fromPort: toPort: subnet: comment:
+    "iptables ${action} nixos-fw -p tcp -m tcp --dport ${toString fromPort}:${toString toPort} -s ${subnet} -j nixos-fw-accept -m comment --comment \"${comment}\"";
+
   # Build the full set of add rules for all Prometheus subnets.
   mkAddRules =
     port: comment:
@@ -58,6 +63,23 @@ let
       )
     );
 
+  mkRangeAddRule =
+    fromPort: toPort: subnet: comment:
+    mkRangeRule "-A" fromPort toPort subnet comment;
+
+  mkRangeDelRule =
+    fromPort: toPort: subnet: comment:
+    mkRangeRule "-D" fromPort toPort subnet comment;
+
+  mkRangeDelRules =
+    fromPort: toPort: subnet: comment:
+    let
+      addRule = mkRangeAddRule fromPort toPort subnet comment;
+      deleteRule = mkRangeDelRule fromPort toPort subnet comment;
+      checkRule = builtins.replaceStrings [ "iptables -A" ] [ "iptables -C" ] addRule;
+    in
+    "${checkRule} 2>/dev/null && ${deleteRule}";
+
 in
 {
   # allowFromPrometheus :: int -> string -> attrset
@@ -76,5 +98,19 @@ in
   allowFromPrometheus = port: comment: {
     extraCommands = mkAddRules port comment;
     extraStopCommands = mkDelRules port comment;
+  };
+
+  # allowTCPRangeFrom :: int -> int -> string -> string -> attrset
+  #
+  # Permits an IPv4 TCP destination-port range from one source subnet.
+  #
+  # Arguments:
+  #   fromPort - first allowed destination port
+  #   toPort   - last allowed destination port
+  #   subnet   - allowed IPv4 source subnet
+  #   comment  - iptables comment for the rule
+  allowTCPRangeFrom = fromPort: toPort: subnet: comment: {
+    extraCommands = mkRangeAddRule fromPort toPort subnet comment;
+    extraStopCommands = mkRangeDelRules fromPort toPort subnet comment;
   };
 }

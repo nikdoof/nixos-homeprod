@@ -1,4 +1,12 @@
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  firewall = import ../../lib/firewall.nix { inherit lib; };
+in
 {
   imports = [ ./hardware-configuration.nix ];
 
@@ -11,6 +19,10 @@
   virtualisation.docker.enable = true;
   # T3's user-installed Linux binary is dynamically linked for generic distros.
   programs.nix-ld.enable = true;
+  services.tailscale = {
+    enable = true;
+    extraUpFlags = [ "--login-server=https://hs.doofnet.uk" ];
+  };
 
   users.users.t3 = {
     isNormalUser = true;
@@ -21,7 +33,10 @@
     openssh.authorizedKeys.keys = config.users.users.nikdoof.openssh.authorizedKeys.keys;
   };
 
-  networking.firewall.allowedTCPPorts = [ 3773 ];
+  networking.firewall = lib.mkMerge [
+    { allowedTCPPorts = [ 3773 ]; }
+    (firewall.allowTCPRangeFrom 8000 9000 "10.0.0.0/8" "ai-01-dev-range")
+  ];
 
   # T3 Code's installer places its user-managed CLI in ~/.local/bin.
   environment.localBinInPath = true;
