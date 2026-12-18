@@ -38,6 +38,7 @@
     gnumake
     jq
     nodejs
+    opencode
     python3
     ripgrep
     tmux
