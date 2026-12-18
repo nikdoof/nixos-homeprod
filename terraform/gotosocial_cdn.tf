@@ -9,18 +9,22 @@ resource "aws_iam_access_key" "gts_iam_access_key" {
 
 data "aws_iam_policy_document" "gts_s3_policy" {
   statement {
-    actions   = ["s3:ListAllMyBuckets"]
-    resources = ["*"]
-  }
-
-  statement {
-    actions   = ["s3:ListBucket"]
+    actions = [
+      "s3:ListBucket",
+      "s3:ListBucketMultipartUploads",
+    ]
     resources = [aws_s3_bucket.gts_s3.arn]
   }
 
   statement {
-    actions   = ["s3:*"]
-    resources = ["${aws_s3_bucket.gts_s3.arn}/*", aws_s3_bucket.gts_s3.arn]
+    actions = [
+      "s3:AbortMultipartUpload",
+      "s3:DeleteObject",
+      "s3:GetObject",
+      "s3:ListMultipartUploadParts",
+      "s3:PutObject",
+    ]
+    resources = ["${aws_s3_bucket.gts_s3.arn}/*"]
   }
 }
 
@@ -32,8 +36,15 @@ resource "aws_iam_user_policy" "gts_iam_user_policy" {
 
 resource "random_string" "gts_s3_suffix" {
   length  = 8
-  special = true
-  upper   = true
+  lower   = true
+  numeric = true
+  special = false
+  upper   = false
+
+  lifecycle {
+    # Preserve the existing bucket suffix; use the corrected settings if regenerated.
+    ignore_changes = [special, upper]
+  }
 }
 
 resource "aws_s3_bucket" "gts_s3" {
@@ -52,9 +63,9 @@ resource "aws_s3_bucket_public_access_block" "gts_cdn" {
   region   = "eu-west-2"
   bucket   = aws_s3_bucket.gts_s3.id
 
-  block_public_acls       = false
+  block_public_acls       = true
   block_public_policy     = false
-  ignore_public_acls      = false
+  ignore_public_acls      = true
   restrict_public_buckets = false
 }
 
@@ -94,17 +105,21 @@ resource "aws_s3_bucket_policy" "gts_cdn" {
 }
 
 resource "aws_s3_object" "gts_cdn_index" {
-  provider = aws.eu_west_2
-  region   = "eu-west-2"
-  bucket   = aws_s3_bucket.gts_s3.id
-  key      = "index.html"
-  source   = "files/gts_cdn/index.html"
+  provider     = aws.eu_west_2
+  region       = "eu-west-2"
+  bucket       = aws_s3_bucket.gts_s3.id
+  key          = "index.html"
+  source       = "files/gts_cdn/index.html"
+  source_hash  = filemd5("files/gts_cdn/index.html")
+  content_type = "text/html; charset=utf-8"
 }
 
 resource "aws_s3_object" "gts_cdn_error" {
-  provider = aws.eu_west_2
-  region   = "eu-west-2"
-  bucket   = aws_s3_bucket.gts_s3.id
-  key      = "error.html"
-  source   = "files/gts_cdn/error.html"
+  provider     = aws.eu_west_2
+  region       = "eu-west-2"
+  bucket       = aws_s3_bucket.gts_s3.id
+  key          = "error.html"
+  source       = "files/gts_cdn/error.html"
+  source_hash  = filemd5("files/gts_cdn/error.html")
+  content_type = "text/html; charset=utf-8"
 }
