@@ -33,6 +33,13 @@ in
     openssh.authorizedKeys.keys = config.users.users.nikdoof.openssh.authorizedKeys.keys;
   };
 
+  environment.etc."t3-gitconfig".text = ''
+    [user]
+    	name = Andrew Williams
+    	email = andy@tensixtyone.com
+  '';
+  systemd.tmpfiles.rules = [ "L+ /home/t3/.gitconfig - - - - /etc/t3-gitconfig" ];
+
   networking.firewall = lib.mkMerge [
     { allowedTCPPorts = [ 3773 ]; }
     (firewall.allowTCPRangeFrom 8000 9000 "10.0.0.0/8" "ai-01-dev-range")
