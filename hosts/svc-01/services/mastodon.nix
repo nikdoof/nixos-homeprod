@@ -1,5 +1,14 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
+
+  mastodonVersion = "4.7.10";
+  mastodonImage = "ghcr.io/mastodon/mastodon:v${mastodonVersion}";
+  mastodonStreamingImage = "ghcr.io/mastodon/mastodon:v${mastodonVersion}";
 
   mastodon_config = {
     ALLOWED_PRIVATE_ADDRESSES = "10.0.0.0/8";
@@ -22,6 +31,22 @@ let
     "/srv/data/mastodon/system:/opt/mastodon/public/system"
   ];
 
+  mastodonEnvironmentArgs = lib.concatStringsSep " " (
+    lib.mapAttrsToList (name: value: "--env ${lib.escapeShellArg "${name}=${value}"}") mastodon_config
+  );
+  mastodonVolumeArgs = lib.concatStringsSep " " (
+    map (volume: "--volume ${lib.escapeShellArg volume}") mastodon_volumes
+  );
+
+  migrateDatabase = pkgs.writeShellScript "mastodon-db-migrate" ''
+    exec ${pkgs.podman}/bin/podman run --rm --pull=always \
+      --env-file=${config.age.secrets.mastodonEnvironment.path} \
+      ${mastodonEnvironmentArgs} \
+      ${mastodonVolumeArgs} \
+      ${mastodonImage} \
+      bundle exec rails db:migrate
+  '';
+
 in
 {
   age.secrets = {
@@ -39,11 +64,11 @@ in
         "traefik.http.services.mastodon.loadbalancer.server.port" = "3000";
         "traefik.http.routers.mastodon.entrypoints" = "websecure,extwebsecure";
       };
-      image = "ghcr.io/mastodon/mastodon:v4.7.10";
+      image = mastodonImage;
       cmd = [
         "bash"
         "-c"
-        "rm -f /mastodon/tmp/pids/server.pid; bundle exec rails db:migrate; bundle exec rails s -p 3000"
+        "rm -f /mastodon/tmp/pids/server.pid; exec bundle exec rails s -p 3000"
       ];
       environment = mastodon_config;
       environmentFiles = [
@@ -60,7 +85,7 @@ in
         "traefik.http.services.mastodon-streaming.loadbalancer.server.port" = "4000";
         "traefik.http.routers.mastodon-streaming.entrypoints" = "websecure,extwebsecure";
       };
-      image = "ghcr.io/mastodon/mastodon-streaming:v4.7.10";
+      image = mastodonStreamingImage;
       cmd = [
         "node"
         "./streaming"
@@ -72,7 +97,7 @@ in
     };
 
     mastodon-sidekiq = {
-      image = "ghcr.io/mastodon/mastodon:v4.7.10";
+      image = mastodonImage;
       cmd = [
         "bundle"
         "exec"
@@ -83,6 +108,35 @@ in
         config.age.secrets.mastodonEnvironment.path
       ];
       volumes = mastodon_volumes;
+    };
+  };
+
+  # Run one migration container before any upgraded Mastodon service starts.
+  # As a oneshot without RemainAfterExit, it runs once per systemd start
+  # transaction and a failure blocks all three application containers.
+  systemd.services = {
+    mastodon-db-migrate = {
+      requires = [ "network-online.target" ];
+      after = [ "network-online.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        ExecStart = toString migrateDatabase;
+      };
+    };
+
+    "podman-mastodon" = {
+      requires = [ "mastodon-db-migrate.service" ];
+      after = [ "mastodon-db-migrate.service" ];
+    };
+
+    "podman-mastodon-sidekiq" = {
+      requires = [ "mastodon-db-migrate.service" ];
+      after = [ "mastodon-db-migrate.service" ];
+    };
+
+    "podman-mastodon-streaming" = {
+      requires = [ "mastodon-db-migrate.service" ];
+      after = [ "mastodon-db-migrate.service" ];
     };
   };
 
