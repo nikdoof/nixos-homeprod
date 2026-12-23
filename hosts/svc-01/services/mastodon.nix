@@ -8,7 +8,7 @@ let
 
   mastodonVersion = "4.7.10";
   mastodonImage = "ghcr.io/mastodon/mastodon:v${mastodonVersion}";
-  mastodonStreamingImage = "ghcr.io/mastodon/mastodon:v${mastodonVersion}";
+  mastodonStreamingImage = "ghcr.io/mastodon/mastodon-streaming:v${mastodonVersion}";
 
   mastodon_config = {
     ALLOWED_PRIVATE_ADDRESSES = "10.0.0.0/8";
@@ -88,7 +88,7 @@ in
       image = mastodonStreamingImage;
       cmd = [
         "node"
-        "./streaming"
+        "./streaming/index.js"
       ];
       environment = mastodon_config;
       environmentFiles = [
