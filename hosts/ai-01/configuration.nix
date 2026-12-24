@@ -67,16 +67,20 @@ in
         }
       ];
       locations."/" = {
+        recommendedProxySettings = false;
         proxyPass = "http://127.0.0.1:3774";
         proxyWebsockets = true;
         extraConfig = ''
-          # Preserve :3773 so T3 reconstructs the public HTTPS origin correctly.
-          proxy_set_header Host $http_host;
+          # T3 reconstructs its public origin from Host and X-Forwarded-Proto.
+          proxy_set_header Host ai-01.int.doofnet.uk:3773;
           proxy_set_header Origin $http_origin;
-          proxy_set_header X-Forwarded-Host $http_host;
+          proxy_set_header X-Forwarded-Host ai-01.int.doofnet.uk:3773;
           # T3's DPoP validation expects "https" on WebSocket upgrades too;
           # some clients/proxies otherwise forward "wss".
           proxy_set_header X-Forwarded-Proto https;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Server $hostname;
           proxy_read_timeout 3600s;
           proxy_send_timeout 3600s;
           proxy_buffering off;
