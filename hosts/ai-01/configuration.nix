@@ -73,7 +73,9 @@ in
           proxy_set_header Host $host;
           proxy_set_header Origin $http_origin;
           proxy_set_header X-Forwarded-Host $host;
-          proxy_set_header X-Forwarded-Proto $scheme;
+          # T3's DPoP validation expects "https" on WebSocket upgrades too;
+          # some clients/proxies otherwise forward "wss".
+          proxy_set_header X-Forwarded-Proto https;
           proxy_read_timeout 3600s;
           proxy_send_timeout 3600s;
           proxy_buffering off;
