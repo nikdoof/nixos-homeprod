@@ -33,6 +33,55 @@ in
     openssh.authorizedKeys.keys = config.users.users.nikdoof.openssh.authorizedKeys.keys;
   };
 
+  age.secrets.digitalOceanApiToken = {
+    file = ../../secrets/digitalOceanApiToken.age;
+    owner = "acme";
+  };
+
+  security.acme.certs."ai-01.int.doofnet.uk" = {
+    dnsProvider = "digitalocean";
+    dnsResolver = "1.1.1.1:53";
+    group = "nginx";
+    environmentFile = pkgs.writeText "acme-env" ''
+      DO_AUTH_TOKEN_FILE=${config.age.secrets.digitalOceanApiToken.path}
+    '';
+  };
+
+  services.nginx = {
+    enable = true;
+    recommendedProxySettings = true;
+    recommendedTlsSettings = true;
+    virtualHosts."ai-01.int.doofnet.uk" = {
+      onlySSL = true;
+      useACMEHost = "ai-01.int.doofnet.uk";
+      listen = [
+        {
+          addr = "0.0.0.0";
+          port = 3773;
+          ssl = true;
+        }
+        {
+          addr = "[::]";
+          port = 3773;
+          ssl = true;
+        }
+      ];
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:3774";
+        proxyWebsockets = true;
+        extraConfig = ''
+          proxy_set_header Host $host;
+          proxy_set_header Origin $http_origin;
+          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header X-Forwarded-Proto $scheme;
+          proxy_read_timeout 3600s;
+          proxy_send_timeout 3600s;
+          proxy_buffering off;
+        '';
+      };
+    };
+  };
+
   environment.etc."t3-gitconfig".text = ''
     [user]
     	name = Andrew Williams
