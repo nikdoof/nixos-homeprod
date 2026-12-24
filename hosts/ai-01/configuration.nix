@@ -70,9 +70,10 @@ in
         proxyPass = "http://127.0.0.1:3774";
         proxyWebsockets = true;
         extraConfig = ''
-          proxy_set_header Host $host;
+          # Preserve :3773 so T3 reconstructs the public HTTPS origin correctly.
+          proxy_set_header Host $http_host;
           proxy_set_header Origin $http_origin;
-          proxy_set_header X-Forwarded-Host $host;
+          proxy_set_header X-Forwarded-Host $http_host;
           # T3's DPoP validation expects "https" on WebSocket upgrades too;
           # some clients/proxies otherwise forward "wss".
           proxy_set_header X-Forwarded-Proto https;
