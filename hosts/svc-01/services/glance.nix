@@ -1,5 +1,7 @@
-{ config, ... }:
+{ config, lib, ... }:
 {
+  age.secrets.bigBallSportsApiKeyEnv.file = ../../../secrets/bigBallSportsApiKeyEnv.age;
+
   services.glance = {
     enable = true;
     settings = {
@@ -307,6 +309,54 @@
                 }
                 {
                   type = "custom-api";
+                  title = "NFL - Houston Texans";
+                  cache = "1h";
+                  url = "https://api.bigballsdata.com/v1/matches?league=nfl&limit=100";
+                  headers = {
+                    "x-api-key" = "\${BIGBALLSPORTS_API_KEY}";
+                    Accept = "application/json";
+                  };
+                  template = ''
+                    <div class="flex flex-column gap-10">
+                      {{ if eq .Response.StatusCode 200 }}
+                        {{ $found := false }}
+                        {{ range .JSON.Array "data" }}
+                          {{ if and (not $found) (or (eq (.String "home.short_name") "HOU") (eq (.String "away.short_name") "HOU")) }}
+                            {{ $found = true }}
+                            {{ $kickoff := .String "kickoff_utc" }}
+                            <p class="size-h5">
+                              Houston Texans
+                              {{ if eq (.String "home.short_name") "HOU" }}
+                                vs. {{ .String "away.name" }}
+                              {{ else }}
+                                at {{ .String "home.name" }}
+                              {{ end }}
+                            </p>
+                            <p class="color-primary">
+                              <span>Kickoff</span>
+                              <span
+                                class="color-highlight"
+                                title="{{ $kickoff }}"
+                                {{ parseRelativeTime "rfc3339" $kickoff }}
+                              ></span>
+                            </p>
+                            <p class="size-h5">{{ $kickoff }}</p>
+                            {{ if .String "broadcast" }}
+                              <p class="size-h5">{{ .String "broadcast" }}</p>
+                            {{ end }}
+                          {{ end }}
+                        {{ end }}
+                        {{ if not $found }}
+                          <p class="color-primary">No upcoming Texans game found.</p>
+                        {{ end }}
+                      {{ else }}
+                        <p class="color-negative">Unable to load schedule (HTTP {{ .Response.StatusCode }}).</p>
+                      {{ end }}
+                    </div>
+                  '';
+                }
+                {
+                  type = "custom-api";
                   title = "F1 - Next Race";
                   cache = "2h";
                   url = "https://f1api.dev/api/current/next";
@@ -385,6 +435,9 @@
       ];
     };
   };
+
+  systemd.services.glance.serviceConfig.EnvironmentFile =
+    lib.mkForce config.age.secrets.bigBallSportsApiKeyEnv.path;
 
   services.traefik = {
     dynamicConfigOptions = {

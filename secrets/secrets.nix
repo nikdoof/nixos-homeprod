@@ -86,6 +86,7 @@ in
   ];
 
   "githubApiToken.age".publicKeys = users ++ systems;
+  "bigBallSportsApiKeyEnv.age".publicKeys = users ++ [ svc-01 ];
 
   "headscaleClientSecret.age".publicKeys = users ++ [ hs-01 ];
 
