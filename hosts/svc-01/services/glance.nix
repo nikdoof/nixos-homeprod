@@ -312,30 +312,47 @@
                   url = "https://f1api.dev/api/current/next";
                   template = ''
                     <div class="flex flex-column gap-10">
-                      {{ $session := index (.JSON.Array "race") 0 }}
-                      <p class="size-h5">
-                        Round {{ .JSON.String "round" }}
-                      </p>
-
-                      <div class="margin-block-4">
-                        <p class="color-highlight">{{ $session.String "raceName" }}</p>
-                        <p class="color-primary">
-                          <span>Race</span>
-                          {{ $datetime := concat ($session.String "schedule.race.date") "T" ($session.String "schedule.race.time") }}
-                          <span
-                            class="color-highlight"
-                            title="{{ $session.String "schedule.race.date" }}"
-                            {{ parseRelativeTime "rfc3339" $datetime }}
-                          ></span>
+                      {{ $races := .JSON.Array "race" }}
+                      {{ if $races }}
+                        {{ $session := index $races 0 }}
+                        <p class="size-h5">
+                          Round {{ .JSON.Int "round" }}
                         </p>
-                        <p class="size-h5">{{ $session.String "schedule.race.date" }} at {{ $session.String "schedule.race.time" }}</p>
-                      </div>
 
-                      <ul class="size-h5 attachments">
-                        <li>{{ $session.String "circuit.country" }}</li>
-                        <li>{{ $session.String "circuit.city" }}</li>
-                        <li>{{ $session.String "circuit.circuitName" }}</li>
-                      </ul>
+                        <div class="margin-block-4">
+                          <p class="color-highlight">{{ $session.String "raceName" }}</p>
+                          {{ $raceDate := $session.String "schedule.race.date" }}
+                          {{ $raceTime := $session.String "schedule.race.time" }}
+                          <p class="color-primary">
+                            <span>Race</span>
+                            {{ if and $raceDate $raceTime }}
+                              {{ $datetime := concat $raceDate "T" $raceTime }}
+                              <span
+                                class="color-highlight"
+                                title="{{ $raceDate }}"
+                                {{ parseRelativeTime "rfc3339" $datetime }}
+                              ></span>
+                            {{ else }}
+                              <span class="color-highlight">Schedule unavailable</span>
+                            {{ end }}
+                          </p>
+                          <p class="size-h5">
+                            {{ if and $raceDate $raceTime }}
+                              {{ $raceDate }} at {{ $raceTime }}
+                            {{ else }}
+                              Schedule unavailable
+                            {{ end }}
+                          </p>
+                        </div>
+
+                        <ul class="size-h5 attachments">
+                          <li>{{ $session.String "circuit.country" }}</li>
+                          <li>{{ $session.String "circuit.city" }}</li>
+                          <li>{{ $session.String "circuit.circuitName" }}</li>
+                        </ul>
+                      {{ else }}
+                        <p class="color-primary">No upcoming races are available.</p>
+                      {{ end }}
                     </div>
                   '';
                 }
