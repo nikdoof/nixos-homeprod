@@ -8,8 +8,10 @@
     "github>nikdoof/nixos-homeprod//.github/renovate/labels.json"
   ],
   "timezone": "UTC",
-  "dependencyDashboard": true,
-  "dependencyDashboardAutoclose": false,
+  "dependencyDashboard": {
+    "enabled": true,
+    "autoclose": false
+  },
   "prCreation": "not-pending",
   "suppressNotifications": ["prIgnoreNotification"],
   "rebaseWhen": "conflicted",
