@@ -29,7 +29,7 @@ _: {
         "traefik.http.services.radarr.loadbalancer.server.port" = "7878";
         "traefik.http.routers.radarr.middlewares" = "oauth-auth-redirect@file";
       };
-      image = "ghcr.io/home-operations/radarr:7.1.1.11035";
+      image = "ghcr.io/home-operations/radarr:7.1.2.11103";
       ports = [ "127.0.0.1:7878:7878" ];
       volumes = [
         "/srv/data/radarr/config:/config:U"
