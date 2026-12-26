@@ -4,10 +4,6 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
     nixpkgs2611.url = "github:NixOS/nixpkgs/nixos-26.11";
-    # Hermes' custom pnpm derivation is incompatible with the current
-    # fetchPnpmDeps implementation, so keep its package build on this compatible
-    # nixpkgs revision until Hermes fixes the missing pnpm override.
-    hermes-nixpkgs.url = "github:NixOS/nixpkgs/c56a87d8e41ce69bd2af57eb35dcc117a9dfca33";
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
     };
@@ -30,10 +26,6 @@
     aaisp-chaos = {
       url = "github:nikdoof/aaisp-chaos";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    hermes-agent = {
-      url = "github:NousResearch/hermes-agent/v0.23.4";
-      inputs.nixpkgs.follows = "hermes-nixpkgs";
     };
   };
 
@@ -120,7 +112,6 @@
         mx-01 = mkMicrovm "mx-01" { };
         web-01 = mkMicrovm "web-01" { };
         ns-02 = mkMicrovm "ns-02" { };
-        hrm-01 = mkMicrovm "hrm-01" { extraModules = [ inputs.hermes-agent.nixosModules.default ]; };
         fvtt-01 = mkMicrovm "fvtt-01" { };
 
         # AWS
