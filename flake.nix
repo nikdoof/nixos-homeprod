@@ -7,7 +7,7 @@
     # Hermes' custom pnpm derivation is incompatible with the current
     # fetchPnpmDeps implementation, so keep its package build on this compatible
     # nixpkgs revision until Hermes fixes the missing pnpm override.
-    hermes-nixpkgs.url = "github:NixOS/nixpkgs/c56a87d8e41ce69bd2af57eb35dcc117a9dfca33";
+    hermes-nixpkgs.url = "github:NixOS/nixpkgs/f407536f5fe06d1ef7d2d2d59b5257518d9af488";
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
     };
