@@ -1,11 +1,13 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
 }:
 let
   firewall = import ../../lib/firewall.nix { inherit lib; };
+  unstablePkgs = inputs.nixpkgs.legacyPackages.${pkgs.system};
 in
 {
   imports = [ ./hardware-configuration.nix ];
@@ -116,7 +118,7 @@ in
     gnumake
     jq
     nodejs
-    opencode
+    unstablePkgs.opencode
     python3
     ripgrep
     tmux
