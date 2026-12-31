@@ -7,7 +7,7 @@
 }:
 let
   firewall = import ../../lib/firewall.nix { inherit lib; };
-  unstablePkgs = inputs.nixpkgs.legacyPackages.${pkgs.system};
+  unstablePkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.system};
 in
 {
   imports = [ ./hardware-configuration.nix ];

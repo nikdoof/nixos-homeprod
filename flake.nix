@@ -3,6 +3,7 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs2611.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixos-hardware = {
       url = "github:NixOS/nixos-hardware";
