@@ -5,7 +5,7 @@
 #     zsh alias: `sudo nixos-rebuild switch --refresh --flake
 #     github:nikdoof/nixos-homeprod#$(hostname)`).
 #   * ns-01 .. ns-04              -> build on svc-02 and push to the target over
-#     SSH (c.f. scripts/update-ns.sh), since those hosts can't build themselves.
+#     SSH, since those hosts can't build themselves.
 #
 # Because `nrs` is a shell *alias*, the local command is executed through an
 # interactive login shell so the alias is expanded.
@@ -14,6 +14,7 @@
 #   make                # deploy all hosts in sequence
 #   make svc-01         # deploy a single host
 #   make ns-01          # build ns-01 from svc-02
+#   make dns            # rebuild all DNS servers (ns-01 .. ns-04)
 #   make all            # deploy all hosts in sequence
 #   make update         # update all flake inputs to their latest versions
 
@@ -27,18 +28,21 @@ REMOTE_SHELL ?= zsh
 LOCAL_SYSTEMS := svc-01 svc-02 hyp-01 gw ai-01
 
 # Hosts that are built on BUILD_HOST and deployed over SSH.
-REMOTE_SYSTEMS := ns-01 ns-03 ns-04
+REMOTE_SYSTEMS := ns-01 ns-02 ns-03 ns-04
 
 # Map a remote host to its deploy FQDN.
 fqdn = $(if $(filter ns-01,$1),ns-01.int.doofnet.uk,\
+          $(if $(filter ns-02,$1),ns-02.int.doofnet.uk,\
           $(if $(filter ns-03,$1),ns-03.doofnet.uk,\
-          $(if $(filter ns-04,$1),ns-04.doofnet.uk,$1)))
+          $(if $(filter ns-04,$1),ns-04.doofnet.uk,$1))))
 
 SYSTEMS := $(LOCAL_SYSTEMS) $(REMOTE_SYSTEMS)
 
-.PHONY: all update $(SYSTEMS)
+.PHONY: all dns update $(SYSTEMS)
 
 all: $(SYSTEMS)
+
+dns: ns-01 hyp-01 ns-03 ns-04
 
 # Update the flake lock file to the latest versions of all inputs.
 update:
