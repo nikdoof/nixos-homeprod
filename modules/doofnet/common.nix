@@ -2,10 +2,12 @@
   config,
   lib,
   pkgs,
+  self,
   ...
 }:
 let
   inherit (import ./system.nix config) isMicroVM isPhysical;
+  flakeRevision = self.rev or "dirty";
 in
 {
   age.secrets.githubApiToken.file = ../../secrets/githubApiToken.age;
@@ -57,10 +59,9 @@ in
   networking.domain = lib.mkDefault "int.doofnet.uk";
   networking.search = lib.mkDefault [ "int.doofnet.uk" ];
 
-  users.motdFile = builtins.path {
-    path = ./files/motd;
-    name = "motd";
-  };
+  users.motdFile = pkgs.writeText "motd" (
+    builtins.readFile ./files/motd + "\nNix configuration revision: ${flakeRevision}\n"
+  );
 
   # Set your time zone.
   time.timeZone = "Europe/London";
