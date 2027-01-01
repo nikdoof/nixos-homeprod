@@ -19,8 +19,33 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
 
   virtualisation.docker.enable = true;
-  # T3's user-installed Linux binary is dynamically linked for generic distros.
-  programs.nix-ld.enable = true;
+  # T3 Code is installed and updated manually; provide the shared libraries its
+  # bundled headless Chromium needs through NixOS's compatibility loader.
+  programs.nix-ld = {
+    enable = true;
+    libraries = with pkgs; [
+      alsa-lib
+      at-spi2-core
+      dbus
+      expat
+      glib
+      libgbm
+      libxcb
+      libxkbcommon
+      libXcomposite
+      libXdamage
+      libXext
+      libXfixes
+      libx11
+      libxrandr
+      nss
+    ];
+  };
+  fonts.packages = with pkgs; [
+    liberation_ttf
+    noto-fonts
+    noto-fonts-color-emoji
+  ];
   services.tailscale = {
     enable = true;
     extraUpFlags = [ "--login-server=https://hs.doofnet.uk" ];
