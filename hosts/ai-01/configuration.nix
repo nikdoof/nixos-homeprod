@@ -59,6 +59,12 @@ in
     openssh.authorizedKeys.keys = config.users.users.nikdoof.openssh.authorizedKeys.keys;
   };
 
+  environment.extraInit = ''
+    if [ "$USER" = "t3" ]; then
+      export PATH="$HOME/.bun/bin:$PATH"
+    fi
+  '';
+
   age.secrets.digitalOceanApiToken = {
     file = ../../secrets/digitalOceanApiToken.age;
     owner = "acme";
@@ -122,10 +128,6 @@ in
 
     [credential "https://github.com"]
         helper = !gh auth git-credential
-  '';
-
-  environment.etc."environment.d/00-bun-path.conf".text = ''
-    PATH="$PATH:$HOME/.bun/bin"
   '';
 
   systemd.tmpfiles.rules = [ "L+ /home/t3/.gitconfig - - - - /etc/t3-gitconfig" ];
