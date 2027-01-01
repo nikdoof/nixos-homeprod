@@ -148,6 +148,7 @@ in
     cloc
     cmake
     curl
+    dart-sass
     direnv
     dnsutils
     docker-compose
