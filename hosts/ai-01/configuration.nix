@@ -38,6 +38,7 @@ in
       libXfixes
       libx11
       libxrandr
+      nspr
       nss
     ];
   };
