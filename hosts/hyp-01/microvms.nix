@@ -1,10 +1,109 @@
 {
   inputs,
   lib,
+  pkgs,
   config,
   ...
 }:
 let
+  vmNames = builtins.attrNames config.microvm.vms;
+
+  restartMicrovms = pkgs.writeShellApplication {
+    name = "restart-microvms";
+    runtimeInputs = [
+      inputs.microvm.packages.${pkgs.system}.microvm
+      pkgs.coreutils
+      pkgs.openssh
+      pkgs.systemd
+    ];
+    text = ''
+      valid_vms=(${lib.concatStringsSep " " vmNames})
+      timeout_seconds=300
+      poll_interval=5
+
+      usage() {
+        echo "Usage: restart-microvms [vm-name ...]"
+        echo "With no VM names, restarts all microVMs in name order."
+        echo "Available VMs: ''${valid_vms[*]}"
+      }
+
+      if [[ "''${EUID}" -ne 0 ]]; then
+        echo "Run this command as root, for example: sudo restart-microvms" >&2
+        exit 1
+      fi
+
+      if [[ "''${1:-}" == "-h" || "''${1:-}" == "--help" ]]; then
+        usage
+        exit 0
+      fi
+
+      if [[ $# -eq 0 ]]; then
+        vms=("''${valid_vms[@]}")
+      else
+        vms=("$@")
+      fi
+
+      restarted=0
+      skipped=0
+
+      for vm in "''${vms[@]}"; do
+        valid=0
+        for candidate in "''${valid_vms[@]}"; do
+          if [[ "$vm" == "$candidate" ]]; then
+            valid=1
+            break
+          fi
+        done
+
+        if [[ "$valid" -eq 0 ]]; then
+          echo "Unknown microVM: $vm" >&2
+          usage >&2
+          exit 2
+        fi
+      done
+
+      for vm in "''${vms[@]}"; do
+        unit="microvm@$vm.service"
+
+        if ! systemctl is-active --quiet "$unit"; then
+          echo "$vm is not running; skipping."
+          ((skipped += 1))
+          continue
+        fi
+
+        echo "Restarting $vm..."
+
+        if ! systemctl restart "$unit"; then
+          echo "Failed to restart $vm; stopping." >&2
+          systemctl status --no-pager "$unit" >&2 || true
+          exit 1
+        fi
+
+        deadline=$((SECONDS + timeout_seconds))
+        until microvm -s "$vm" true >/dev/null 2>&1; do
+          if ! systemctl is-active --quiet "$unit"; then
+            echo "$vm stopped while waiting for guest readiness; stopping." >&2
+            systemctl status --no-pager "$unit" >&2 || true
+            exit 1
+          fi
+
+          if (( SECONDS >= deadline )); then
+            echo "Timed out after ''${timeout_seconds}s waiting for $vm over VSOCK; stopping." >&2
+            systemctl status --no-pager "$unit" >&2 || true
+            exit 1
+          fi
+
+          sleep "$poll_interval"
+        done
+
+        echo "$vm is responding over VSOCK."
+        ((restarted += 1))
+      done
+
+      echo "Finished: $restarted restarted and responding; $skipped inactive VM(s) skipped."
+    '';
+  };
+
   # Collect the CID for each declared VM by reading the guest's evaluated config
   # via inputs.self. This gives us host-side visibility across all guests so we
   # can assert uniqueness at evaluation time (i.e. during nix flake check).
@@ -73,8 +172,10 @@ in
   # Make the persistent folders for VMs
   systemd.tmpfiles.rules = lib.concatMap (vm: [
     "d /srv/data/persist/microvms/${vm} 0755 root root -"
-  ]) (builtins.attrNames config.microvm.vms);
+  ]) vmNames;
 
   # Backup persistent folders
   services.borgmatic.settings.source_directories = [ "/srv/data/persist/microvms" ];
+
+  environment.systemPackages = [ restartMicrovms ];
 }
