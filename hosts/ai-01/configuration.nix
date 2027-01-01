@@ -123,6 +123,11 @@ in
     [credential "https://github.com"]
         helper = !gh auth git-credential
   '';
+
+  environment.etc."environment.d/00-bun-path.conf".text = ''
+    PATH="$PATH:$HOME/.bun/bin"
+  '';
+
   systemd.tmpfiles.rules = [ "L+ /home/t3/.gitconfig - - - - /etc/t3-gitconfig" ];
 
   networking.firewall = lib.mkMerge [
