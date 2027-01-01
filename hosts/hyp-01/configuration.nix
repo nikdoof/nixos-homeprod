@@ -135,6 +135,11 @@
 
   environment.systemPackages = [ pkgs.socat ];
 
+  # This disk reports SMART errors; omit it from automatic exporter scanning.
+  services.prometheus.exporters.smartctl.extraFlags = [
+    "--smartctl.device-exclude=^/dev/sda$"
+  ];
+
   microvm.host.enable = true;
 
   # Bind Prometheus home folder to the NVMe.
