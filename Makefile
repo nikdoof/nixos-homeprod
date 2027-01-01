@@ -28,7 +28,7 @@ REMOTE_SHELL ?= zsh
 LOCAL_SYSTEMS := svc-01 svc-02 hyp-01 gw ai-01
 
 # Hosts that are built on BUILD_HOST and deployed over SSH.
-REMOTE_SYSTEMS := ns-01 ns-02 ns-03 ns-04
+REMOTE_SYSTEMS := ns-01 ns-03 ns-04
 
 # Map a remote host to its deploy FQDN.
 fqdn = $(if $(filter ns-01,$1),ns-01.int.doofnet.uk,\

@@ -107,25 +107,45 @@ in
   environment.localBinInPath = true;
 
   environment.systemPackages = with pkgs; [
+    bc
+    bun
+    cargo
+    ccusage
+    cloc
     cmake
     curl
     direnv
+    dnsutils
     docker-compose
     fd
+    ffmpeg-full
+    file
     gcc
     gh
     git
     gnumake
+    go
+    imagemagick
     jq
+    just
     nodejs
-    unstablePkgs.opencode
+    opentofu
+    perf
+    playwright
     python3
     ripgrep
+    rustc
+    sqlite
+    strace
     tmux
+    tokei
+    unstablePkgs.opencode
     unzip
     uv
     wget
+    yt-dlp
     zip
+    zstd
   ];
 
   system.stateVersion = "26.11";
