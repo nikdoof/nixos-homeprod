@@ -1,13 +1,11 @@
 {
   config,
-  inputs,
   lib,
   pkgs,
   ...
 }:
 let
   firewall = import ../../lib/firewall.nix { inherit lib; };
-  unstablePkgs = inputs.nixpkgs-unstable.legacyPackages.${pkgs.system};
 in
 {
   imports = [ ./hardware-configuration.nix ];
@@ -121,6 +119,9 @@ in
     [user]
     	name = Andrew Williams
     	email = andy@tensixtyone.com
+
+    [credential "https://github.com"]
+        helper = !gh auth git-credential
   '';
   systemd.tmpfiles.rules = [ "L+ /home/t3/.gitconfig - - - - /etc/t3-gitconfig" ];
 
@@ -156,6 +157,7 @@ in
     just
     nodejs
     opentofu
+    openssl
     perf
     playwright
     python3
@@ -165,7 +167,6 @@ in
     strace
     tmux
     tokei
-    unstablePkgs.opencode
     unzip
     uv
     wget
