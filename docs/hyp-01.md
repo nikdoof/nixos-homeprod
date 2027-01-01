@@ -54,8 +54,8 @@ To restart the MicroVMs one at a time and wait for each guest to answer over VSO
 continuing, run `sudo restart-microvms` on `hyp-01`. Pass VM names to restart only a subset, in
 the order given, for example `sudo restart-microvms ns-02 grf-01`. Inactive VMs are skipped. The
 command waits up to five minutes for each restarted guest to become ready and stops on the first
-failure or timeout. Its readiness check confirms the guest can execute a command; it does not
-check application-specific health. The separate `homeassistant` QEMU VM is not included.
+failure or timeout. Its readiness check confirms the guest's SSH server responds over VSOCK; it
+does not check application-specific health. The separate `homeassistant` QEMU VM is not included.
 
 ### Guest-side module (`modules/doofnet/microvm.nix`)
 

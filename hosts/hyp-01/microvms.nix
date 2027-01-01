@@ -8,10 +8,23 @@
 let
   vmNames = builtins.attrNames config.microvm.vms;
 
+  # Read the guests' evaluated CIDs so the host-side SSH probe can use the
+  # systemd AF_VSOCK address advertised by the guest's serial console.
+  vmCIDs = lib.mapAttrsToList (
+    name: _:
+    let
+      cid = inputs.self.nixosConfigurations.${name}.config.doofnet.microvm.cid;
+    in
+    {
+      inherit name cid;
+    }
+  ) config.microvm.vms;
+
+  vmCidCases = lib.concatMapStringsSep "\n" (vm: "${vm.name}) cid=${toString vm.cid} ;;") vmCIDs;
+
   restartMicrovms = pkgs.writeShellApplication {
     name = "restart-microvms";
     runtimeInputs = [
-      inputs.microvm.packages.${pkgs.system}.microvm
       pkgs.coreutils
       pkgs.openssh
       pkgs.systemd
@@ -79,8 +92,30 @@ let
           exit 1
         fi
 
+        case "$vm" in
+          ${vmCidCases}
+        esac
+
         deadline=$((SECONDS + timeout_seconds))
-        until microvm -s "$vm" true >/dev/null 2>&1; do
+        while true; do
+          # Guest SSH may reject the unauthenticated probe, but that still
+          # proves sshd is accepting connections. No guest login key is needed.
+          if probe_output=$(ssh \
+            -o BatchMode=yes \
+            -o ConnectTimeout=5 \
+            -o GSSAPIAuthentication=no \
+            -o HostbasedAuthentication=no \
+            -o KbdInteractiveAuthentication=no \
+            -o PasswordAuthentication=no \
+            -o PubkeyAuthentication=no \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            "vsock%$cid" true 2>&1); then
+            break
+          elif [[ "$probe_output" == *"Permission denied"* ]]; then
+            break
+          fi
+
           if ! systemctl is-active --quiet "$unit"; then
             echo "$vm stopped while waiting for guest readiness; stopping." >&2
             systemctl status --no-pager "$unit" >&2 || true
@@ -89,6 +124,7 @@ let
 
           if (( SECONDS >= deadline )); then
             echo "Timed out after ''${timeout_seconds}s waiting for $vm over VSOCK; stopping." >&2
+            echo "Last probe result: $probe_output" >&2
             systemctl status --no-pager "$unit" >&2 || true
             exit 1
           fi
@@ -107,16 +143,6 @@ let
   # Collect the CID for each declared VM by reading the guest's evaluated config
   # via inputs.self. This gives us host-side visibility across all guests so we
   # can assert uniqueness at evaluation time (i.e. during nix flake check).
-  vmCIDs = lib.mapAttrsToList (
-    name: _:
-    let
-      cid = inputs.self.nixosConfigurations.${name}.config.doofnet.microvm.cid;
-    in
-    {
-      inherit name cid;
-    }
-  ) config.microvm.vms;
-
   # Group VMs by CID value - any group with more than one entry is a duplicate.
   cidGroups = lib.groupBy (vm: toString vm.cid) vmCIDs;
   duplicates = lib.filterAttrs (_: vms: builtins.length vms > 1) cidGroups;
