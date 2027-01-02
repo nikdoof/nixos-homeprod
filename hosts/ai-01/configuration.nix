@@ -16,6 +16,12 @@ in
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # Intel Kaby Lake UHD Graphics 630 (i915), verified on ai-01.
+  hardware.graphics = {
+    enable = true;
+    extraPackages = [ pkgs.intel-media-driver ];
+  };
+
   virtualisation.docker.enable = true;
   # T3 Code is installed and updated manually; provide the shared libraries its
   # bundled headless Chromium needs through NixOS's compatibility loader.
@@ -53,7 +59,10 @@ in
   users.users.t3 = {
     isNormalUser = true;
     description = "T3 Code user";
-    extraGroups = [ "docker" ];
+    extraGroups = [
+      "docker"
+      "render"
+    ];
     linger = true;
     shell = pkgs.zsh;
     openssh.authorizedKeys.keys = config.users.users.nikdoof.openssh.authorizedKeys.keys;
